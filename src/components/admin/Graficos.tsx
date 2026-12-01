@@ -126,8 +126,16 @@ const fechaCorta = (iso: string) => {
   return `${Number(dia)}/${Number(mes)}`;
 };
 
-/** Columnas por día (una sola serie): chicos inscriptos según el día de alta. */
-export function ColumnasPorDia({ titulo, dias }: { titulo: string; dias: { fecha: string; cantidad: number }[] }) {
+/** Columnas por día (una sola serie): por defecto, chicos inscriptos según el día de alta. */
+export function ColumnasPorDia({
+  titulo,
+  dias,
+  unidad = { singular: "inscripto", plural: "inscriptos" },
+}: {
+  titulo: string;
+  dias: { fecha: string; cantidad: number }[];
+  unidad?: { singular: string; plural: string };
+}) {
   const maximo = Math.max(1, ...dias.map((d) => d.cantidad));
   const pico = dias.reduce((a, b) => (b.cantidad > a.cantidad ? b : a), dias[0]);
   return (
@@ -138,7 +146,7 @@ export function ColumnasPorDia({ titulo, dias }: { titulo: string; dias: { fecha
           <span
             key={d.fecha}
             tabIndex={0}
-            aria-label={`${fechaCorta(d.fecha)}: ${d.cantidad} inscriptos`}
+            aria-label={`${fechaCorta(d.fecha)}: ${d.cantidad} ${d.cantidad === 1 ? unidad.singular : unidad.plural}`}
             className="group relative flex h-full flex-1 items-end justify-center outline-none focus-visible:ring-2 focus-visible:ring-azul"
           >
             {/* Cada día ocupa el mismo ancho; la columna se limita a 24px y queda centrada. */}
@@ -149,7 +157,7 @@ export function ColumnasPorDia({ titulo, dias }: { titulo: string; dias: { fecha
               </span>
             )}
             <Tooltip>
-              {fechaCorta(d.fecha)}: <strong>{d.cantidad}</strong> {d.cantidad === 1 ? "inscripto" : "inscriptos"}
+              {fechaCorta(d.fecha)}: <strong>{d.cantidad}</strong> {d.cantidad === 1 ? unidad.singular : unidad.plural}
             </Tooltip>
           </span>
         ))}
@@ -164,8 +172,109 @@ export function ColumnasPorDia({ titulo, dias }: { titulo: string; dias: { fecha
       </div>
       <TablaDatos
         titulo={titulo}
-        columnas={["Día", "Inscriptos"]}
+        columnas={["Día", unidad.plural.charAt(0).toUpperCase() + unidad.plural.slice(1)]}
         filas={dias.filter((d) => d.cantidad > 0).map((d) => [fechaCorta(d.fecha), d.cantidad])}
+      />
+    </div>
+  );
+}
+
+const pct = (parte: number, total: number) => (total > 0 ? Math.round((parte / total) * 100) : 0);
+
+/**
+ * Embudo: cuántos llegan a cada etapa. Cada barra se mide contra la primera, y
+ * entre etapas se muestra cuántos se fueron.
+ */
+export function Embudo({ titulo, etapas }: { titulo: string; etapas: { nombre: string; cantidad: number }[] }) {
+  const base = etapas[0]?.cantidad ?? 0;
+  const maximo = Math.max(1, ...etapas.map((e) => e.cantidad));
+  return (
+    <div>
+      <ol className="space-y-1">
+        {etapas.map((e, i) => {
+          const anterior = i > 0 ? etapas[i - 1].cantidad : null;
+          const perdidos = anterior !== null ? Math.max(0, anterior - e.cantidad) : 0;
+          return (
+            <li key={e.nombre}>
+              {anterior !== null && (
+                <p className="py-1 pl-[calc(min(12rem,40%)+0.75rem)] text-xs text-texto/70">
+                  {perdidos > 0 ? `↓ se fueron ${perdidos} (${pct(perdidos, anterior)}%)` : "↓"}
+                </p>
+              )}
+              <div className="grid grid-cols-[min(12rem,40%)_1fr] items-center gap-3 text-sm">
+                <span className="text-texto">{e.nombre}</span>
+                <div className="flex items-center gap-2">
+                  <span
+                    tabIndex={0}
+                    aria-label={`${e.nombre}: ${e.cantidad} (${pct(e.cantidad, base)}% del total)`}
+                    className="group relative block h-6 min-w-1 rounded-r bg-marino outline-none focus-visible:ring-2 focus-visible:ring-azul"
+                    style={{ width: `${(e.cantidad / maximo) * 80}%` }}
+                  >
+                    <Tooltip>
+                      {e.nombre}: <strong>{e.cantidad}</strong> · {pct(e.cantidad, base)}% del total
+                    </Tooltip>
+                  </span>
+                  <span className="text-xs font-semibold whitespace-nowrap text-marino tabular-nums">
+                    {e.cantidad}
+                    {i > 0 && <span className="font-normal text-texto/70"> · {pct(e.cantidad, base)}%</span>}
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <TablaDatos
+        titulo={titulo}
+        columnas={["Etapa", "Personas", "% del total"]}
+        filas={etapas.map((e) => [e.nombre, e.cantidad, `${pct(e.cantidad, base)}%`])}
+      />
+    </div>
+  );
+}
+
+/** Barras horizontales de una sola serie, con su valor al final. */
+export function BarrasSimples({
+  titulo,
+  filas,
+  columnas,
+}: {
+  titulo: string;
+  /** `detalle` se muestra al lado del valor y en la tabla (por ejemplo "12 clics"). */
+  filas: { nombre: string; cantidad: number; detalle?: string }[];
+  /** Encabezados de la tabla: [nombre, cantidad, detalle?]. */
+  columnas: string[];
+}) {
+  const maximo = Math.max(1, ...filas.map((f) => f.cantidad));
+  return (
+    <div>
+      <ul className="space-y-2.5">
+        {filas.map((f) => (
+          <li key={f.nombre} className="grid grid-cols-[minmax(7rem,12rem)_1fr] items-center gap-3 text-sm">
+            <span className="truncate text-texto" title={f.nombre}>
+              {f.nombre}
+            </span>
+            <div className="flex items-center gap-2">
+              <span
+                tabIndex={0}
+                aria-label={`${f.nombre}: ${f.cantidad}${f.detalle ? `, ${f.detalle}` : ""}`}
+                className="group relative block h-5 min-w-1 rounded-r bg-marino outline-none focus-visible:ring-2 focus-visible:ring-azul"
+                style={{ width: `${(f.cantidad / maximo) * 80}%` }}
+              >
+                <Tooltip>
+                  {f.nombre}: <strong>{f.cantidad}</strong>
+                  {f.detalle ? ` · ${f.detalle}` : ""}
+                </Tooltip>
+              </span>
+              <span className="text-xs font-semibold whitespace-nowrap text-marino tabular-nums">{f.cantidad}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <TablaDatos
+        titulo={titulo}
+        columnas={columnas}
+        filas={filas.map((f) => (columnas.length > 2 ? [f.nombre, f.cantidad, f.detalle ?? ""] : [f.nombre, f.cantidad]))}
       />
     </div>
   );

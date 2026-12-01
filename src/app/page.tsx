@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ContadorCupos } from "@/components/inicio/ContadorCupos";
 import { TextoCupos } from "@/components/inicio/TextoCupos";
 import { VistaInicio } from "@/components/inicio/VistaInicio";
+import { RegistroVisita } from "@/components/RegistroVisita";
 import { Bienvenida } from "@/components/marca/Bienvenida";
 import { sitio } from "@/config/sitio";
 import { obtenerContenido } from "@/lib/contenido/servidor";
@@ -27,6 +28,7 @@ export default async function Inicio() {
       extras={
         <>
           <Bienvenida />
+          <RegistroVisita pagina="/" />
           <Suspense fallback={null}>
             <ContadorCupos />
           </Suspense>

@@ -4,14 +4,18 @@ import { claseTarjeta } from "@/components/admin/estilos";
 import { EncabezadoPagina } from "@/components/admin/Seccion";
 import { BarrasPorEstado, ColumnasPorDia, Leyenda } from "@/components/admin/Graficos";
 import { analiticasDeTemporada } from "@/lib/admin/analiticas";
+import { rangoVisitasDeTemporada } from "@/lib/admin/visitas";
 import { temporadaDelPanel } from "@/lib/admin/temporadaPanel";
 import { exigirPermiso } from "@/lib/auth/usuario";
+import { fechaAIso, hoyEnArgentina } from "@/lib/dominio/fechas";
 import { formatearPrecio } from "@/lib/dominio/opciones";
+import { leerPeriodo } from "@/lib/dominio/visitas";
+import { Visitas } from "./Visitas";
 
-export default function PaginaAnaliticas() {
+export default function PaginaAnaliticas({ searchParams }: PageProps<"/admin/analiticas">) {
   return (
     <Suspense fallback={<p className="py-12 text-center">Cargando analíticas…</p>}>
-      <Analiticas />
+      <Analiticas searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -32,13 +36,15 @@ function Punto({ clase }: { clase: string }) {
   return <span aria-hidden className={`inline-block size-2.5 rounded-sm ${clase}`} />;
 }
 
-async function Analiticas() {
+async function Analiticas({ searchParams }: Pick<PageProps<"/admin/analiticas">, "searchParams">) {
   await exigirPermiso("analiticas.ver");
+  const params = await searchParams;
   // La temporada es la elegida en la barra de arriba.
   const temporada = await temporadaDelPanel();
   if (!temporada) return <p className="py-12 text-center">Todavía no hay temporadas.</p>;
 
-  const a = await analiticasDeTemporada(temporada);
+  const [a, rangoTemporada] = await Promise.all([analiticasDeTemporada(temporada), rangoVisitasDeTemporada(temporada)]);
+  const periodo = leerPeriodo(params, fechaAIso(hoyEnArgentina()), rangoTemporada);
   const total = a.dinero.confirmado + a.dinero.pendiente;
   const porcentajeCupo = a.cupo ? Math.min(100, Math.round((a.cupo.ocupados / a.cupo.total) * 100)) : 0;
 
@@ -46,8 +52,12 @@ async function Analiticas() {
     <div className="space-y-6">
       <EncabezadoPagina
         titulo="Analíticas"
-        ayuda="Un resumen de la temporada elegida arriba: cuántos chicos hay, cuánta plata representa y cómo se reparten."
-      />
+        ayuda="Un resumen de la temporada elegida arriba: cuántos chicos hay, cuánta plata representa y cómo se reparten. Más abajo, las visitas a la web."
+      >
+        <a href="#titulo-visitas" className="text-sm font-semibold text-marino underline">
+          Ir a las visitas
+        </a>
+      </EncabezadoPagina>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Tarjeta titulo="Chicos inscriptos">
@@ -184,6 +194,10 @@ async function Analiticas() {
           </>
         )}
       </Tarjeta>
+
+      <Suspense fallback={<p className="py-8 text-center">Cargando visitas…</p>}>
+        <Visitas periodo={periodo} nombreTemporada={temporada.nombre} />
+      </Suspense>
     </div>
   );
 }

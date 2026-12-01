@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bienvenida } from "@/components/marca/Bienvenida";
 import { Encabezado } from "@/components/marca/Encabezado";
+import { RegistroVisita } from "@/components/RegistroVisita";
 import { PiePagina } from "@/components/marca/PiePagina";
 import { VERSION_PRIVACIDAD } from "@/config/inscripcion";
 import { sitio } from "@/config/sitio";
@@ -30,6 +31,7 @@ export default async function PaginaPrivacidad() {
   return (
     <>
       <Bienvenida />
+      <RegistroVisita pagina="/privacidad" />
       <Encabezado />
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
         <article className="space-y-6 rounded-3xl bg-white p-6 shadow-md sm:p-8">
@@ -59,6 +61,14 @@ export default async function PaginaPrivacidad() {
             <p>
               Los marcados como obligatorios en el formulario: sin ellos no podemos tomar la inscripción. El email, el
               otro WhatsApp y la información adicional son opcionales.
+            </p>
+          </Bloque>
+
+          <Bloque titulo="Estadísticas de visitas">
+            <p>
+              Contamos cuánta gente visita la página, de dónde llega (por ejemplo, desde Instagram) y hasta qué paso del
+              formulario avanza, para saber si es fácil de usar. Lo hacemos sin cookies y sin guardar tu IP ni nada de lo
+              que escribís: cada visitante es un código anónimo que cambia todos los días y no permite saber quién es.
             </p>
           </Bloque>
 

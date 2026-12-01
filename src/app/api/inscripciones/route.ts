@@ -1,9 +1,11 @@
+import { after } from "next/server";
 import { Prisma } from "@/generated/prisma/client";
 import { hoyEnArgentina, fechaAIso } from "@/lib/dominio/fechas";
 import { registrarInscripcion } from "@/lib/inscripcion/registrar";
 import { crearRateLimit, ipDeRequest } from "@/lib/rate-limit";
 import { buscarTemporadaAbierta } from "@/lib/temporada";
 import { MENSAJE_FALTA_ACEPTAR, crearInscripcionSchema } from "@/lib/validacion/inscripcion";
+import { cookieSesionDe, ignorarPedido, registrarEventos } from "@/lib/visitas/servidor";
 
 // Respuestas posibles (nunca incluyen datos de otras inscripciones):
 //   200 { ok: true, numero }
@@ -80,7 +82,18 @@ export async function POST(request: Request) {
   for (let intento = 1; ; intento++) {
     try {
       const r = await registrarInscripcion(resultado.data, temporada, hoy);
-      if (r.ok) return Response.json({ ok: true, numero: r.numero });
+      if (r.ok) {
+        // Para las analíticas de visitas (después de responder, sin demorar a la familia).
+        const headers = new Headers(request.headers);
+        if (!ignorarPedido(headers, cookieSesionDe(headers))) {
+          after(() =>
+            registrarEventos(headers, [{ tipo: "envio", pagina: "/inscripcion" }]).catch((e) =>
+              console.error("Error al registrar visita:", e instanceof Error ? e.name : "desconocido"),
+            ),
+          );
+        }
+        return Response.json({ ok: true, numero: r.numero });
+      }
       if (r.motivo === "cerrada" || r.quedan === 0) {
         return Response.json(
           { ok: false, error: "Se completó el cupo y las inscripciones se cerraron. ¡Gracias por tu interés!", quedan: 0 },

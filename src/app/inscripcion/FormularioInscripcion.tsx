@@ -5,6 +5,7 @@ import type { TextosInscripcion } from "@/lib/contenido/esquema";
 import { CODIGO_PAIS_INICIAL, unirTelefono } from "@/lib/dominio/telefono";
 import { precioChico, totalFamilia } from "@/lib/dominio/opciones";
 import { MENSAJE_FALTA_ACEPTAR, crearInscripcionSchema, type ContextoInscripcion } from "@/lib/validacion/inscripcion";
+import { enviarEvento } from "@/lib/visitas/cliente";
 import { CasillaPrivacidad } from "./CasillaPrivacidad";
 import { Exito } from "./Exito";
 import { PasoContactos } from "./PasoContactos";
@@ -38,6 +39,14 @@ const ninoVacio = (clave: number, apellido = ""): NinoForm => ({
 /** Paso del formulario al que pertenece el error de un campo. */
 const pasoDe = (path: string) => (path.startsWith("contactos") ? 0 : path === "aceptaPrivacidad" ? 2 : 1);
 
+/** Para las analíticas: el nombre de los pasos que se completan (el último es enviar). */
+const PASOS_COMPLETADOS = ["contactos", "ninos"] as const;
+
+/** Para las analíticas: qué campos tenían error (solo el nombre del campo, nunca lo que se escribió). */
+const avisarErrores = (campos: string[]) => {
+  if (campos.length) enviarEvento({ tipo: "error", pagina: "/inscripcion", campos });
+};
+
 interface Props {
   /** Textos editables desde el panel (Editar página de inicio → Textos de la inscripción). */
   textos: TextosInscripcion;
@@ -58,6 +67,11 @@ export function FormularioInscripcion({ textos, temporadaId, nombreTemporada, co
   );
   const schema = useMemo(() => crearInscripcionSchema(contexto), [contexto]);
   const proximaClave = useRef(1);
+
+  // Para las analíticas: alguien vio el formulario (la inscripción está abierta).
+  useEffect(() => {
+    enviarEvento({ tipo: "formulario", pagina: "/inscripcion" });
+  }, []);
 
   const [paso, setPaso] = useState(0);
   const [contactos, setContactos] = useState<ContactoForm[]>([contactoVacio()]);
@@ -114,15 +128,20 @@ export function FormularioInscripcion({ textos, temporadaId, nombreTemporada, co
 
   const siguiente = () => {
     setPasosIntentados((p) => new Set(p).add(paso));
-    if (Object.keys(errores).some((path) => pasoDe(path) === paso)) {
+    const conError = Object.keys(errores).filter((path) => pasoDe(path) === paso);
+    if (conError.length) {
+      avisarErrores(conError);
       enfocarPrimerError();
       return;
     }
+    const completado = PASOS_COMPLETADOS[paso];
+    if (completado) enviarEvento({ tipo: "paso", pagina: "/inscripcion", detalle: completado });
     irAPaso(paso + 1);
   };
 
   const enviar = async () => {
     if (!aceptaPrivacidad) {
+      avisarErrores(["aceptaPrivacidad"]);
       setPasosIntentados((p) => new Set(p).add(2));
       enfocarPrimerError();
       return;
@@ -163,6 +182,7 @@ export function FormularioInscripcion({ textos, temporadaId, nombreTemporada, co
         return;
       }
       if (cuerpo?.campos?.length) {
+        avisarErrores(cuerpo.campos.map((c) => c.path));
         const mapa: Record<string, string> = {};
         for (const c of cuerpo.campos) mapa[c.path] ??= c.mensaje;
         setErroresServidor(mapa);
