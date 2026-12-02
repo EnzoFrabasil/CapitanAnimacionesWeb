@@ -155,6 +155,18 @@ Cada persona entra con **su email y su contraseña**. Las contraseñas se guarda
 - **Grupos y edades:** editar los grupos no reasigna a los ya inscriptos; para eso está **Asignar grupo a los chicos sin grupo**.
 - **Importar CSV:** se sube el archivo descargado y modificado en Excel. Primero se muestra una vista previa ("valor anterior → valor nuevo", errores y filas ignoradas) y los cambios se aplican solo al confirmar.
 
+### Visitas a la web (Analíticas)
+
+Al final de *Administración → Analíticas* está **Visitas a la web**, con el período de la temporada elegida o uno a elección (7, 30, 90 días o fechas):
+
+- **Visitantes, formulario abierto, inscripciones completas y conversión.**
+- **Hasta dónde llegan:** cuántas personas entraron, abrieron el formulario, completaron los contactos, completaron los chicos y enviaron. Muestra en qué paso se va la gente.
+- **De dónde vienen:** Instagram, Facebook, Google, otros sitios o directo, con cuántos de cada origen se inscribieron. Para medir un link compartido, agregale `?origen=` con una etiqueta: `https://<tu-sitio>/?origen=whatsapp`, `/?origen=folleto`, `/inscripcion?origen=historia-ig`. Los links que se comparten por WhatsApp sin etiqueta aparecen como *Directo*. También se acepta `utm_source`.
+- **Clics en WhatsApp y redes** (también mapa, email y teléfono), por página.
+- **Campos que más traban:** los campos con error cuando alguien quiere avanzar. Se guarda solo el nombre del campo.
+
+Cómo se cuenta: el navegador avisa a `/api/eventos` (con `sendBeacon`) y el envío de la inscripción lo registra el servidor. Todo queda en la tabla `Evento`. **No usa cookies ni guarda IPs:** cada visitante es un hash de IP + navegador con una clave al azar que se cambia todos los días (en `Ajuste`, se pisa la del día anterior). Por eso, la misma persona en dos días distintos cuenta como dos. No se cuentan los robots ni quien tiene abierta una sesión del panel.
+
 ### Datos y privacidad
 
 Son datos de menores (DNI e información de salud):

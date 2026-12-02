@@ -390,3 +390,31 @@ model Ajuste {
   valor         Json
   actualizadoEn DateTime @updatedAt
 }
+
+// ── Visitas a la web ─────────────────────────────────────────────────────────
+
+// Lo que hacen los visitantes del sitio público, para las analíticas del panel.
+// No guarda IP, cookies ni datos de las personas: `visitante` es un código
+// anónimo (hash de IP + navegador con una clave al azar que cambia cada día y
+// no se conserva), así que la misma persona en otro día es otro código.
+//   visita      → abrió una página (pagina: "/", "/inscripcion", "/privacidad")
+//   formulario  → vio el formulario de inscripción (con la inscripción abierta)
+//   paso        → completó un paso del formulario (detalle: "contactos" | "ninos")
+//   envio       → envió la inscripción y se guardó (lo registra el servidor)
+//   clic        → tocó un botón externo (detalle: "whatsapp", "instagram", ...)
+//   error       → un campo con error al querer avanzar (detalle: "ninos.dni"; nunca lo que escribió)
+model Evento {
+  id        Int      @id @default(autoincrement())
+  fecha     DateTime @default(now())
+  // Día en Argentina.
+  dia       DateTime @db.Date
+  tipo      String
+  visitante String
+  pagina    String?
+  detalle   String?
+  // Solo en la primera visita que llega desde afuera: "instagram", "google",
+  // "directo", "link:folleto" (?origen=folleto), "sitio:ejemplo.com"...
+  origen    String?
+
+  @@index([dia, tipo])
+}

@@ -29,6 +29,7 @@ const TABLAS = [
   "GrupoEdad",
   "Semana",
   "Temporada",
+  "Evento",
 ];
 
 const hoy = hoyEnArgentina();
