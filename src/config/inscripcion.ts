@@ -8,6 +8,13 @@
 export const EDAD_MINIMA = 2;
 export const EDAD_MAXIMA = 17;
 
+/**
+ * Excepción (por ahora): los chicos de 3 años pueden anotarse aunque la
+ * temporada empiece en 4, y van automáticamente al grupo de 4 (muchos cumplen
+ * 4 durante la colonia). Para sacarla, poné `null`.
+ */
+export const EXCEPCION_EDAD: { edad: number; vaComo: number } | null = { edad: 3, vaComo: 4 };
+
 /** Máximo de chicos por formulario (menos si quedan menos lugares en el cupo). */
 export const MAX_NINOS_POR_INSCRIPCION = 6;
 

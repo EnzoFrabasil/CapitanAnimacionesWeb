@@ -1,4 +1,4 @@
-import { EDAD_MAXIMA, EDAD_MINIMA } from "@/config/inscripcion";
+import { EDAD_MAXIMA, EDAD_MINIMA, EXCEPCION_EDAD } from "@/config/inscripcion";
 
 /** Edad en años cumplidos a una fecha dada (ambas como Date a las 00:00 UTC). */
 export function calcularEdad(fechaNacimiento: Date, alDia: Date): number {
@@ -18,6 +18,7 @@ export function validarFechaNacimiento(
 ): string | null {
   if (fechaNacimiento >= hoy) return "La fecha de nacimiento tiene que ser anterior a hoy.";
   const edad = calcularEdad(fechaNacimiento, hoy);
+  if (esExcepcion(edad, { minima, maxima })) return null;
   if (edad < minima || edad > maxima) {
     return `La colonia es para chicos de ${minima} a ${maxima} años (hoy tendría ${edad}).`;
   }
@@ -36,7 +37,36 @@ export interface RangoEdad {
   edadMax: number;
 }
 
-/** Grupo cuyo rango (inclusivo) contiene la edad, o null si no hay ninguno ("sin grupo"). */
-export function asignarGrupo<T extends RangoEdad>(edad: number, grupos: readonly T[]): T | null {
-  return grupos.find((g) => g.edadMin <= edad && edad <= g.edadMax) ?? null;
+/**
+ * ¿Es un chico de la excepción de edad (ver EXCEPCION_EDAD)? Por ejemplo, uno
+ * de 3 años cuando la temporada empieza en 4: se lo acepta y va con los de 4.
+ */
+export function esExcepcion(
+  edad: number,
+  { minima, maxima }: RangoEdadPermitida,
+  excepcion: typeof EXCEPCION_EDAD = EXCEPCION_EDAD,
+): boolean {
+  return (
+    excepcion !== null &&
+    edad === excepcion.edad &&
+    edad < minima &&
+    minima <= excepcion.vaComo &&
+    excepcion.vaComo <= maxima
+  );
+}
+
+/**
+ * Grupo cuyo rango (inclusivo) contiene la edad, o null si no hay ninguno
+ * ("sin grupo"). Los chicos de la excepción de edad (3 años) van al grupo de
+ * su edad si existe y, si no, al de la edad "vaComo" (4 años).
+ */
+export function asignarGrupo<T extends RangoEdad>(
+  edad: number,
+  grupos: readonly T[],
+  excepcion: typeof EXCEPCION_EDAD = EXCEPCION_EDAD,
+): T | null {
+  const buscar = (e: number) => grupos.find((g) => g.edadMin <= e && e <= g.edadMax) ?? null;
+  const grupo = buscar(edad);
+  if (grupo || excepcion === null || edad !== excepcion.edad) return grupo;
+  return buscar(excepcion.vaComo);
 }
