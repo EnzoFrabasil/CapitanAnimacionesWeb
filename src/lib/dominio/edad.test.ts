@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EDAD_MAXIMA, EDAD_MINIMA } from "@/config/inscripcion";
-import { asignarGrupo, calcularEdad, validarFechaNacimiento } from "./edad";
+import { asignarGrupo, calcularEdad, esExcepcion, validarFechaNacimiento } from "./edad";
 import { fechaDesdeIso as f, hoyEnArgentina } from "./fechas";
 
 describe("calcularEdad", () => {
@@ -36,8 +36,8 @@ describe("validarFechaNacimiento", () => {
     const rango = { minima: 4, maxima: 13 };
     expect(validarFechaNacimiento(f("2022-10-23"), hoy, rango)).toBeNull(); // 4 años
     expect(validarFechaNacimiento(f("2012-10-24"), hoy, rango)).toBeNull(); // 13 años
-    expect(validarFechaNacimiento(f("2022-10-24"), hoy, rango)).toBe(
-      "La colonia es para chicos de 4 a 13 años (hoy tendría 3).",
+    expect(validarFechaNacimiento(f("2023-10-24"), hoy, rango)).toBe(
+      "La colonia es para chicos de 4 a 13 años (hoy tendría 2).",
     );
     expect(validarFechaNacimiento(f("2012-10-23"), hoy, rango)).toMatch(/hoy tendría 14/);
   });
@@ -58,6 +58,33 @@ describe("validarFechaNacimiento", () => {
   it("rechaza edades fuera del rango", () => {
     expect(validarFechaNacimiento(f(`${2026 - EDAD_MINIMA}-10-24`), hoy)).toMatch(/es para chicos de/);
     expect(validarFechaNacimiento(f(`${2026 - EDAD_MAXIMA - 1}-10-23`), hoy)).toMatch(/es para chicos de/);
+  });
+});
+
+describe("excepción de edad (3 años va con los de 4)", () => {
+  const hoy = f("2026-10-23");
+  const rango = { minima: 4, maxima: 13 };
+  const gruposDesde4 = [
+    { id: 1, nombre: "4 a 6", edadMin: 4, edadMax: 6 },
+    { id: 2, nombre: "7 a 9", edadMin: 7, edadMax: 9 },
+  ];
+
+  it("acepta a los de 3 aunque la temporada empiece en 4", () => {
+    expect(validarFechaNacimiento(f("2022-10-24"), hoy, rango)).toBeNull(); // 3 años
+    expect(esExcepcion(3, rango)).toBe(true);
+    expect(esExcepcion(2, rango)).toBe(false);
+    expect(esExcepcion(3, { minima: 3, maxima: 13 })).toBe(false); // ya entra sin excepción
+    expect(esExcepcion(3, { minima: 5, maxima: 13 })).toBe(false); // no hay "de 4"
+  });
+
+  it("los manda al grupo de 4", () => {
+    expect(asignarGrupo(3, gruposDesde4)?.id).toBe(1);
+    expect(asignarGrupo(2, gruposDesde4)).toBeNull();
+  });
+
+  it("se puede apagar", () => {
+    expect(esExcepcion(3, rango, null)).toBe(false);
+    expect(asignarGrupo(3, gruposDesde4, null)).toBeNull();
   });
 });
 
