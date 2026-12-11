@@ -43,6 +43,7 @@ export const MENU: readonly { grupo: string; items: readonly ItemMenu[] }[] = [
     grupo: "Inscriptos",
     items: [
       { href: "/admin", nombre: "Inscriptos", descripcion: "Lista, fichas, contactos y alergias", permiso: "inscriptos.ver" },
+      { href: "/admin/papelera", nombre: "Papelera", descripcion: "Inscriptos eliminados: recuperarlos", permiso: "inscriptos.borrar" },
     ],
   },
   {

@@ -115,6 +115,8 @@ Cada persona entra con **su email y su contraseña**. Las contraseñas se guarda
 - **Dar de baja:** **Desactivar** corta el acceso al instante. No se borra, para conservar su historial.
 - **Permisos nuevos:** se agregan en `src/lib/auth/permisos.ts` y se piden con `exigirPermiso("…")` en la página o acción. El rol de acceso total los recibe solo; a los demás se les marca desde el panel.
 
+**Papelera** (**Panel → Papelera**): al eliminar inscriptos no se pierden: se guarda una copia completa (chico, contactos, inscripción, opciones, días, grupo, estado y número de inscripción) y quedan 30 días en la Papelera. **Restaurar** los devuelve a la lista tal como estaban; **Borrar para siempre** los elimina antes de tiempo. La ven quienes tienen el permiso *Eliminar inscriptos*.
+
 **Registro de cambios** (**Panel → Registro**): queda todo lo que se hace en el panel, con quién, cuándo e IP: ingresos (también los fallidos), cambios de datos con el valor anterior y el nuevo, eliminaciones, descargas del CSV y backups, cambios de configuración, publicaciones de la página de inicio y cambios de usuarios y roles. Nunca guarda contraseñas. Después de 8 intentos fallidos con el mismo email en 15 minutos, ese email queda frenado 15 minutos.
 
 ## 7. Contenido, marca e imágenes

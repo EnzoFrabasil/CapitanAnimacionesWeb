@@ -109,7 +109,7 @@ export function TablaInscriptos({
     const cantidad = elegidas.length;
     if (
       !window.confirm(
-        `¿Eliminar ${cantidad === 1 ? "1 inscripto" : `${cantidad} inscriptos`}? Se borran sus datos y no se puede deshacer.`,
+        `¿Eliminar ${cantidad === 1 ? "1 inscripto" : `${cantidad} inscriptos`}? Van a la Papelera y se pueden recuperar durante 30 días.`,
       )
     ) {
       return;

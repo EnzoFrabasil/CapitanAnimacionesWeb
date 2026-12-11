@@ -1,0 +1,36 @@
+name: Verificar
+on:
+  push:
+    branches: [papelera]
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: u
+          POSTGRES_PASSWORD: p
+          POSTGRES_DB: neondb
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://u:p@localhost:5432/neondb
+      DIRECT_URL: postgresql://u:p@localhost:5432/neondb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tipos
+        run: npx next typegen && npx tsc --noEmit
+      - name: Tests
+        run: npm test
+      - name: Lint
+        run: npm run lint
+      - name: Base de prueba
+        run: npx prisma migrate deploy && npm run db:seed
+      - name: Probar Papelera (eliminar y restaurar)
+        run: npx tsx --conditions=react-server scripts/probar-papelera.ts

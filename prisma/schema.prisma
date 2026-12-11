@@ -418,3 +418,24 @@ model Evento {
 
   @@index([dia, tipo])
 }
+
+// ── Papelera ─────────────────────────────────────────────────────────────────
+
+// Inscriptos eliminados desde el panel. Al eliminar se guarda una copia
+// completa (chico, contactos, familia, inscripción, opciones, días, grupo y
+// estado) en `datos`, armada con to_jsonb de cada fila. Desde
+// Panel → Papelera se restaura tal cual estaba, con el mismo número de
+// inscripción. Se borran solas a los 30 días (ver src/lib/admin/papelera.ts).
+model PapeleraInscripto {
+  id                Int      @id @default(autoincrement())
+  eliminadoEn       DateTime @default(now())
+  // Quién lo eliminó (texto, para que quede aunque el usuario se borre).
+  eliminadoPor      String?
+  temporadaId       Int
+  nombre            String
+  dni               String
+  inscripcionNumero Int
+  datos             Json
+
+  @@index([eliminadoEn])
+}

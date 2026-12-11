@@ -30,6 +30,7 @@ const TABLAS = [
   "Semana",
   "Temporada",
   "Evento",
+  "PapeleraInscripto",
 ];
 
 const hoy = hoyEnArgentina();
