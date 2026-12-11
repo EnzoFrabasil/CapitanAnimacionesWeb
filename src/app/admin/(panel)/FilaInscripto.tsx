@@ -142,7 +142,7 @@ export function FilaInscripto({
   const eliminar = () => {
     if (
       !window.confirm(
-        `¿Eliminar a ${f.nino.nombre} ${f.nino.apellido} de esta temporada? Se borran sus datos y no se puede deshacer.`,
+        `¿Eliminar a ${f.nino.nombre} ${f.nino.apellido} de esta temporada? Va a la Papelera y se puede recuperar durante 30 días.`,
       )
     ) {
       return;

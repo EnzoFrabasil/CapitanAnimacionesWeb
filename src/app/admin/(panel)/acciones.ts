@@ -10,6 +10,7 @@ import { precioConfirmadoAlCambiar } from "@/lib/admin/precioConfirmado";
 import { prisma } from "@/lib/prisma";
 import { diferencias } from "@/lib/registro/diferencias";
 import { registrar, type Evento } from "@/lib/registro/servidor";
+import { mandarAPapelera } from "@/lib/admin/papelera";
 import { edicionRapidaSchema, mensajesDeError, ninoAdminSchema, type EdicionRapida } from "@/lib/validacion/admin";
 
 // Acciones del listado de inscriptos (edición rápida desde la tabla).
@@ -210,11 +211,12 @@ type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /**
  * Borra inscriptos dentro de una transacción, con una cantidad fija de
- * consultas sin importar cuántos sean. Los niños/as sin otras inscripciones se
+ * consultas sin importar cuántos sean. Antes guarda una copia completa en la
+ * Papelera, desde donde se pueden restaurar durante 30 días. Los niños/as sin otras inscripciones se
  * borran también, y además la inscripción, la familia y los contactos que
  * quedan sin uso (son datos personales). Devuelve a quiénes se borró (para el registro).
  */
-async function borrarInscriptos(tx: Tx, ids: number[]): Promise<string[]> {
+async function borrarInscriptos(tx: Tx, ids: number[], eliminadoPor: string | null): Promise<string[]> {
   const filas = await tx.inscripcionNino.findMany({
     where: { id: { in: ids } },
     select: {
@@ -234,6 +236,11 @@ async function borrarInscriptos(tx: Tx, ids: number[]): Promise<string[]> {
     },
   });
   if (filas.length === 0) return [];
+  await mandarAPapelera(
+    tx,
+    filas.map((f) => f.id),
+    eliminadoPor,
+  );
   const unicos = (valores: number[]) => [...new Set(valores)];
   const ninos = unicos(filas.map((f) => f.nino.id));
   const inscripciones = unicos(filas.map((f) => f.inscripcionId));
@@ -253,18 +260,21 @@ async function borrarInscriptos(tx: Tx, ids: number[]): Promise<string[]> {
 
 const OPCIONES_BORRADO = { maxWait: 10_000, timeout: 60_000 };
 
+/** Cómo queda anotado en la Papelera quién eliminó. */
+const quienElimina = (u: { nombre?: string | null; email: string }) => (u.nombre ? `${u.nombre} (${u.email})` : u.email);
+
 export async function eliminarInscripto(inscripcionNinoId: number): Promise<ResultadoAccion> {
   const usuario = await exigirPermiso("inscriptos.borrar");
   let borrados: string[] = [];
   try {
-    borrados = await prisma.$transaction((tx) => borrarInscriptos(tx, [inscripcionNinoId]), OPCIONES_BORRADO);
+    borrados = await prisma.$transaction((tx) => borrarInscriptos(tx, [inscripcionNinoId], quienElimina(usuario)), OPCIONES_BORRADO);
   } catch (e) {
     return falloPorExcepcion(e);
   }
   if (borrados.length === 0) return fallo("El inscripto ya no existe. Recargá la página.");
   await registrar({ accion: "inscripto.eliminar", entidad: "inscripto", entidadId: inscripcionNinoId, detalle: { eliminados: borrados } }, usuario);
   refresh();
-  return exito("Inscripto eliminado.");
+  return exito("Inscripto enviado a la Papelera. Lo podés recuperar durante 30 días.");
 }
 
 /** Elimina varios inscriptos juntos (selección múltiple del listado). Todo o nada. */
@@ -274,7 +284,7 @@ export async function eliminarInscriptos(ids: number[]): Promise<ResultadoAccion
   if (validos.length === 0) return fallo("No hay inscriptos seleccionados.");
   let borrados: string[] = [];
   try {
-    borrados = await prisma.$transaction((tx) => borrarInscriptos(tx, validos), OPCIONES_BORRADO);
+    borrados = await prisma.$transaction((tx) => borrarInscriptos(tx, validos, quienElimina(usuario)), OPCIONES_BORRADO);
   } catch (e) {
     return falloPorExcepcion(e);
   }
@@ -282,5 +292,7 @@ export async function eliminarInscriptos(ids: number[]): Promise<ResultadoAccion
     await registrar({ accion: "inscripto.eliminar", entidad: "inscripto", detalle: { eliminados: borrados } }, usuario);
   }
   refresh();
-  return exito(`Se ${borrados.length === 1 ? "eliminó 1 inscripto" : `eliminaron ${borrados.length} inscriptos`}.`);
+  return exito(
+    `${borrados.length === 1 ? "1 inscripto enviado" : `${borrados.length} inscriptos enviados`} a la Papelera. Se pueden recuperar durante 30 días.`,
+  );
 }
