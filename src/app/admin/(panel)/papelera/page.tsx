@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { claseTarjeta } from "@/components/admin/estilos";
 import { EncabezadoPagina } from "@/components/admin/Seccion";
-import { DIAS_PAPELERA, purgarPapelera } from "@/lib/admin/papelera";
+import { DIAS_PAPELERA, diasQueQuedan, purgarPapelera } from "@/lib/admin/papelera";
 import { exigirPermiso } from "@/lib/auth/usuario";
 import { formatearFechaHora } from "@/lib/formato";
 import { prisma } from "@/lib/prisma";
@@ -21,8 +21,6 @@ export default function PaginaPapelera() {
   );
 }
 
-const MS_DIA = 24 * 60 * 60 * 1000;
-
 async function Papelera() {
   await exigirPermiso("inscriptos.borrar");
   await purgarPapelera();
@@ -39,11 +37,10 @@ async function Papelera() {
     return <p className={`${claseTarjeta} text-sm`}>La Papelera está vacía.</p>;
   }
 
-  const ahora = Date.now();
   return (
     <ul className="space-y-3">
       {items.map((it) => {
-        const quedan = Math.max(0, DIAS_PAPELERA - Math.floor((ahora - it.eliminadoEn.getTime()) / MS_DIA));
+        const quedan = diasQueQuedan(it.eliminadoEn);
         return (
           <li key={it.id} className={`${claseTarjeta} flex flex-wrap items-center justify-between gap-3`}>
             <div className="min-w-0">

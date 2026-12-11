@@ -78,6 +78,11 @@ export async function mandarAPapelera(tx: Tx, ids: number[], eliminadoPor: strin
   });
 }
 
+/** Días que le quedan en la Papelera antes de borrarse para siempre. */
+export function diasQueQuedan(eliminadoEn: Date, ahora: number = Date.now()): number {
+  return Math.max(0, DIAS_PAPELERA - Math.floor((ahora - eliminadoEn.getTime()) / (24 * 60 * 60 * 1000)));
+}
+
 /** Borra para siempre lo que lleva más de DIAS_PAPELERA días en la Papelera. */
 export async function purgarPapelera(): Promise<void> {
   const limite = new Date(Date.now() - DIAS_PAPELERA * 24 * 60 * 60 * 1000);
