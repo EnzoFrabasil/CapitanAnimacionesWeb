@@ -4,7 +4,7 @@ import { Estado, Vacio } from "@/componentes/piezas";
 import type { EventoStock } from "@/generated/prisma/client";
 import { stock } from "@/lib/base";
 import { rango } from "@/lib/fechas";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos } from "@/modulos/identidad";
 
 export const metadata: Metadata = { title: "Eventos" };
 
@@ -30,7 +30,7 @@ const Lista = ({ titulo, eventos }: { titulo: string; eventos: EventoStock[] }) 
   );
 
 export default async function Eventos() {
-  await exigirUsuario();
+  await exigirEventos();
   const [abiertos, terminados] = await Promise.all([
     stock.eventoStock.findMany({ where: { estado: { in: ["PLANIFICADO", "EN_CURSO", "CON_PENDIENTES"] } }, orderBy: { inicio: "asc" } }),
     stock.eventoStock.findMany({ where: { estado: { in: ["CERRADO", "CANCELADO"] } }, orderBy: { inicio: "desc" }, take: 30 }),

@@ -8,7 +8,7 @@ import { ErrorDeNegocio } from "@/lib/errores";
 import { deInput } from "@/lib/fechas";
 import { verificar } from "@/modulos/control";
 import type { DatosEvento } from "@/modulos/eventos";
-import { exigirAdministrador, exigirUsuario } from "@/modulos/identidad";
+import { exigirAdministrador, exigirEventos } from "@/modulos/identidad";
 
 type Previo = Resultado | null;
 const nota = (datos: FormData, falta = "Falta la explicación.") => texto(falta, 300).parse(datos.get("nota") ?? "");
@@ -28,7 +28,7 @@ function leerEvento(datos: FormData): DatosEvento {
 }
 
 export async function crearEvento(_p: Previo, datos: FormData): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     const evento = await uso.crearEvento(quien, leerEvento(datos));
     redirect(`/eventos/${evento.id}/agregar`);
@@ -36,7 +36,7 @@ export async function crearEvento(_p: Previo, datos: FormData): Promise<Resultad
 }
 
 export async function editarEvento(id: number, _p: Previo, datos: FormData): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     await uso.editarEvento(quien, idValido.parse(id), leerEvento(datos));
     redirect(`/eventos/${id}`);
@@ -44,7 +44,7 @@ export async function editarEvento(id: number, _p: Previo, datos: FormData): Pro
 }
 
 export async function cancelarEvento(id: number, _p: Previo, datos: FormData): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     await uso.cancelarEvento(quien, idValido.parse(id), nota(datos));
     return "Evento cancelado.";
@@ -54,7 +54,7 @@ export async function cancelarEvento(id: number, _p: Previo, datos: FormData): P
 const piezas = z.array(pieza).max(500);
 
 export async function reservar(id: number, elegidas: unknown): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     await uso.reservar(quien, idValido.parse(id), piezas.parse(elegidas));
     redirect(`/eventos/${id}`);
@@ -62,7 +62,7 @@ export async function reservar(id: number, elegidas: unknown): Promise<Resultado
 }
 
 export async function confirmarSalida(id: number, elegidas: unknown, motivoTarde?: string | null): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     const tarde = motivoTarde == null ? undefined : { motivo: texto("Contá por qué no lo anotaron antes.", 300).parse(motivoTarde) };
     await uso.confirmarSalida(quien, idValido.parse(id), piezas.parse(elegidas), tarde);
@@ -75,7 +75,7 @@ const vuelta = z
   .max(1000);
 
 export async function registrarVuelta(id: number, lineas: unknown): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     await uso.registrarVuelta(quien, idValido.parse(id), vuelta.parse(lineas));
     redirect(`/eventos/${id}`);
@@ -83,7 +83,7 @@ export async function registrarVuelta(id: number, lineas: unknown): Promise<Resu
 }
 
 export async function verificarOperacion(operacionId: number, coincide: boolean, _p: Previo, datos: FormData): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     await verificar(quien, idValido.parse(operacionId), coincide === true, textoOpcional().parse(datos.get("nota")));
     return "Verificación guardada.";
@@ -93,7 +93,7 @@ export async function verificarOperacion(operacionId: number, coincide: boolean,
 type Pieza = z.infer<typeof pieza>;
 
 export async function aparecio(id: number, p: Pieza, _p: Previo, datos: FormData): Promise<Resultado> {
-  const quien = await exigirUsuario();
+  const quien = await exigirEventos();
   return ejecutar(async () => {
     await uso.resolverFaltante(quien, idValido.parse(id), pieza.parse(p), "DISPONIBLE", nota(datos, "Contá dónde apareció."));
     return "Anotado: volvió a estar disponible.";

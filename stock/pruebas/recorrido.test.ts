@@ -31,7 +31,7 @@ describe.skipIf(!url)("recorrido de un evento", async () => {
     const rol = await identidad.rol.findFirstOrThrow({ where: { esTotal: true } });
     const crear = async (nombre: string): Promise<Usuario> => {
       const u = await identidad.usuario.create({ data: { nombre, email: `${nombre}@recorrido.test`, passwordHash: "x", rolId: rol.id } });
-      return { id: u.id, email: u.email, nombre, nivel: "ADMINISTRADOR" };
+      return { id: u.id, email: u.email, nombre, permisos: ["ADMINISTRAR"] };
     };
     [ana, beto] = [await crear("ana"), await crear("beto")];
     const alta = (nombre: string, n: number) => deposito.darDeAlta(ana, { nombre, descripcion: null, categoria: "Prueba", consumible: false }, n);

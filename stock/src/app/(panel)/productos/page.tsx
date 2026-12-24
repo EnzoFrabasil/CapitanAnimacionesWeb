@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Foto, Vacio } from "@/componentes/piezas";
 import { deposito } from "@/consultas/catalogo";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos, puede } from "@/modulos/identidad";
 
 export const metadata: Metadata = { title: "Productos" };
 
 const sinAcentos = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 export default async function Productos({ searchParams }: PageProps<"/productos">) {
-  const yo = await exigirUsuario();
+  const yo = await exigirEventos();
   const { q, ver } = await searchParams;
   const busqueda = typeof q === "string" ? q.trim() : "";
-  const eliminados = ver === "eliminados" && yo.nivel === "ADMINISTRADOR";
+  const eliminados = ver === "eliminados" && puede(yo, "ADMINISTRAR");
   const productos = (await deposito()).filter((p) => p.activo !== eliminados && (busqueda ? sinAcentos(p.nombre).includes(sinAcentos(busqueda)) : eliminados || !p.soloEnCajas));
   const categorias = [...new Set(productos.map((p) => p.categoria))].sort((a, b) => a.localeCompare(b));
 
@@ -20,7 +20,7 @@ export default async function Productos({ searchParams }: PageProps<"/productos"
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl">{eliminados ? "Productos eliminados" : "Productos"}</h1>
-        {yo.nivel === "ADMINISTRADOR" && (
+        {puede(yo, "ADMINISTRAR") && (
           <div className="flex gap-2">
             <Link href={eliminados ? "/productos" : "/productos?ver=eliminados"} className="boton-secundario">{eliminados ? "Ver los activos" : "Eliminados"}</Link>
             <Link href="/productos/nuevo" className="boton-principal">Nuevo producto</Link>

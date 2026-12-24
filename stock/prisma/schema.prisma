@@ -20,9 +20,11 @@ datasource db {
 
 // ── Acceso ───────────────────────────────────────────────────────────────────
 
-enum NivelAcceso {
-  EMPLEADO
-  ADMINISTRADOR
+// Se combinan: un rol puede tener EVENTOS, LIMPIEZA o los dos. ADMINISTRAR incluye todo.
+enum PermisoStock {
+  EVENTOS
+  LIMPIEZA
+  ADMINISTRAR
 
   @@schema("stock")
 }
@@ -31,8 +33,8 @@ enum NivelAcceso {
 // porque el panel de la web descarta los permisos que no conoce al guardar un
 // rol. Un rol con esTotal es siempre administrador, aunque no tenga fila.
 model AccesoRol {
-  rolId Int         @id
-  nivel NivelAcceso
+  rolId    Int            @id
+  permisos PermisoStock[]
 
   @@schema("stock")
 }

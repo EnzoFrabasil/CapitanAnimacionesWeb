@@ -2,24 +2,27 @@ import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import type { NivelAcceso } from "@/generated/prisma/enums";
+import type { PermisoStock } from "@/generated/prisma/enums";
 import { identidad, stock } from "@/lib/base";
 import { ipDeRequest } from "@/lib/rate-limit";
 import { hashearPassword, hashParaEmailInexistente, hashToken, nuevoToken, pareceToken, problemaPassword, verificarPassword } from "./claves";
 import { COOKIE_SESION, DURACION_SESION_SEGUNDOS } from "./cookie";
 
-// Mismos usuarios, contraseñas y sesiones que el panel de la web. Los usuarios
-// se crean, cambian de rol y desactivan allá; acá solo entran.
+// Mismos usuarios, contraseñas y sesiones que el panel de la web. Acá se entra;
+// los empleados se manejan en ./empleados.
 
 export interface UsuarioStock {
   id: number;
   email: string;
   nombre: string;
-  nivel: NivelAcceso;
+  permisos: readonly PermisoStock[];
 }
 
-interface Sesion extends Omit<UsuarioStock, "nivel"> {
-  nivel: NivelAcceso | null;
+/** ADMINISTRAR incluye todo lo demás. */
+export const puede = (usuario: Pick<UsuarioStock, "permisos">, permiso: PermisoStock) =>
+  usuario.permisos.includes("ADMINISTRAR") || usuario.permisos.includes(permiso);
+
+interface Sesion extends UsuarioStock {
   debeCambiarPassword: boolean;
 }
 
@@ -29,8 +32,8 @@ export const sesionActual = cache(async (): Promise<Sesion | null> => {
   const sesion = await identidad.sesion.findUnique({ where: { tokenHash: hashToken(token) }, include: { usuario: { include: { rol: true } } } });
   if (!sesion || sesion.vence <= new Date() || !sesion.usuario.activo) return null;
   const { id, email, nombre, debeCambiarPassword, rol } = sesion.usuario;
-  const nivel = rol.esTotal ? "ADMINISTRADOR" : ((await stock.accesoRol.findUnique({ where: { rolId: rol.id } }))?.nivel ?? null);
-  return { id, email, nombre, debeCambiarPassword, nivel };
+  const permisos: PermisoStock[] = rol.esTotal ? ["ADMINISTRAR"] : ((await stock.accesoRol.findUnique({ where: { rolId: rol.id } }))?.permisos ?? []);
+  return { id, email, nombre, debeCambiarPassword, permisos };
 });
 
 /** Exige una sesión con acceso a stock. Cada página y acción la vuelve a pedir. */
@@ -38,13 +41,26 @@ export async function exigirUsuario(): Promise<UsuarioStock> {
   const s = await sesionActual();
   if (!s) redirect("/ingresar");
   if (s.debeCambiarPassword) redirect("/cuenta");
-  if (!s.nivel) redirect("/sin-acceso");
-  return { id: s.id, email: s.email, nombre: s.nombre, nivel: s.nivel };
+  if (s.permisos.length === 0) redirect("/sin-acceso");
+  return { id: s.id, email: s.email, nombre: s.nombre, permisos: s.permisos };
 }
 
 export async function exigirAdministrador(): Promise<UsuarioStock> {
   const usuario = await exigirUsuario();
-  if (usuario.nivel !== "ADMINISTRADOR") redirect("/");
+  if (!puede(usuario, "ADMINISTRAR")) redirect("/");
+  return usuario;
+}
+
+/** Eventos y productos. Quien solo limpia va a su pantalla. */
+export async function exigirEventos(): Promise<UsuarioStock> {
+  const usuario = await exigirUsuario();
+  if (!puede(usuario, "EVENTOS")) redirect("/limpieza");
+  return usuario;
+}
+
+export async function exigirLimpieza(): Promise<UsuarioStock> {
+  const usuario = await exigirUsuario();
+  if (!puede(usuario, "LIMPIEZA")) redirect("/");
   return usuario;
 }
 

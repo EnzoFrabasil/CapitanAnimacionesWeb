@@ -5,12 +5,12 @@ import { Vuelta, type Afuera } from "@/componentes/Vuelta";
 import { eventoONada, pendientesConNombre } from "@/consultas/evento";
 import { stock } from "@/lib/base";
 import { clave } from "@/modulos/catalogo/composite";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos } from "@/modulos/identidad";
 
 export const metadata: Metadata = { title: "Registrar vuelta" };
 
 export default async function PaginaVuelta({ params }: PageProps<"/eventos/[id]/vuelta">) {
-  await exigirUsuario();
+  await exigirEventos();
   const evento = await eventoONada((await params).id);
   const [pendientes, opciones] = await Promise.all([pendientesConNombre(evento.id), stock.resultado.findMany({ where: { activo: true }, orderBy: { orden: "asc" } })]);
   const afuera = pendientes.filter((p) => p.ubicacion === "EN_EVENTO" && p.cantidad > 0);

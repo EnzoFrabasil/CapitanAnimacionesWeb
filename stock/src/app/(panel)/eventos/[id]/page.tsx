@@ -7,7 +7,7 @@ import { eventoONada, operacionesDe, pendientesConNombre, quienes } from "@/cons
 import { stock } from "@/lib/base";
 import { fechaYHora, rango } from "@/lib/fechas";
 import { clave } from "@/modulos/catalogo/composite";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos, puede } from "@/modulos/identidad";
 import { avisoPara } from "@/modulos/reservas/disponibilidad";
 import { aparecio, cancelarEvento, cerrarEvento, darPorPerdido, reabrirEvento, verificarOperacion } from "../acciones";
 
@@ -16,9 +16,9 @@ export const metadata: Metadata = { title: "Evento" };
 const TITULO = { SALIDA: "Salida", DEVOLUCION: "Vuelta", CORRECCION: "Reclamo aceptado", RESOLUCION: "Resolución", ALTA: "Alta", AJUSTE: "Ajuste" } as const;
 
 export default async function PaginaEvento({ params }: PageProps<"/eventos/[id]">) {
-  const yo = await exigirUsuario();
+  const yo = await exigirEventos();
   const evento = await eventoONada((await params).id);
-  const esAdmin = yo.nivel === "ADMINISTRADOR";
+  const esAdmin = puede(yo, "ADMINISTRAR");
   const [operaciones, pendientes, reclamos] = await Promise.all([
     operacionesDe(evento.id),
     pendientesConNombre(evento.id),

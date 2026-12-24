@@ -26,6 +26,11 @@ const ACCIONES: Record<string, string> = {
   "stock.limpieza.listo": "avisó que algo ya está limpio",
   "stock.limpieza.roto": "encontró algo roto al limpiar",
   "stock.roto.arreglado": "avisó que algo se arregló",
+  "stock.empleado.crear": "dio de alta a un empleado",
+  "stock.empleado.editar": "cambió los datos de un empleado",
+  "stock.empleado.activar": "volvió a dar acceso a un empleado",
+  "stock.empleado.desactivar": "le quitó el acceso a un empleado",
+  "stock.empleado.password": "le generó otra contraseña a un empleado",
   "stock.roto.descartar": "descartó algo roto",
 };
 export const describir = (accion: string) => ACCIONES[accion] ?? accion;

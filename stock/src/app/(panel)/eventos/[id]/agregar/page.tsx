@@ -6,12 +6,12 @@ import { eventoONada } from "@/consultas/evento";
 import { stock } from "@/lib/base";
 import { rango } from "@/lib/fechas";
 import { clave } from "@/modulos/catalogo/composite";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos } from "@/modulos/identidad";
 
 export const metadata: Metadata = { title: "Elegir productos" };
 
 export default async function Agregar({ params }: PageProps<"/eventos/[id]/agregar">) {
-  await exigirUsuario();
+  await exigirEventos();
   const evento = await eventoONada((await params).id);
   if (evento.estado === "CERRADO" || evento.estado === "CANCELADO") redirect(`/eventos/${evento.id}`);
   const planificado = evento.estado === "PLANIFICADO";

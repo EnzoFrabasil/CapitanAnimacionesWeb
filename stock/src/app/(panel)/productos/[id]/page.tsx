@@ -7,7 +7,7 @@ import { ConMotivo, FormAccion } from "@/componentes/FormAccion";
 import { Foto } from "@/componentes/piezas";
 import type { Ubicacion } from "@/generated/prisma/enums";
 import { stock } from "@/lib/base";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos, puede } from "@/modulos/identidad";
 import { existencias } from "@/modulos/movimientos";
 import { agregarPieza, ajustar, cambiarActivo, editarProducto, guardarFoto, quitarFoto, resolverRoto, sacarPieza } from "../acciones";
 
@@ -23,7 +23,7 @@ const CampoCantidad = () => (
 );
 
 export default async function PaginaProducto({ params }: PageProps<"/productos/[id]">) {
-  const yo = await exigirUsuario();
+  const yo = await exigirEventos();
   const { id: crudo } = await params;
   if (!/^\d{1,9}$/.test(crudo)) notFound();
   const id = Number(crudo);
@@ -33,7 +33,7 @@ export default async function PaginaProducto({ params }: PageProps<"/productos/[
     stock.categoria.findMany({ orderBy: { nombre: "asc" } }),
   ]);
   if (!producto) notFound();
-  const esAdmin = yo.nivel === "ADMINISTRADOR";
+  const esAdmin = puede(yo, "ADMINISTRAR");
   const cajas = new Map(producto.dentroDe.map((d) => [d.contenedorId, d.contenedor.nombre]));
   const suyas = hay.filter((e) => e.productoId === id && e.ubicacion !== "BAJA");
   const lugares = [null, ...new Set(suyas.map((e) => e.contenedorId).filter((c) => c !== null))].filter((c) => c === null ? suyas.some((e) => e.contenedorId === null) || cajas.size === 0 : true);
@@ -67,7 +67,7 @@ export default async function PaginaProducto({ params }: PageProps<"/productos/[
                     return (
                       <li key={e.ubicacion}>
                         <p className={e.cantidad < 0 ? "font-medium text-rojo" : ""}><strong className="text-marino tabular-nums">{e.cantidad}</strong> {LUGAR[e.ubicacion]}{e.cantidad < 0 && ": las cuentas no dan, revisalo"}</p>
-                        {e.ubicacion === "POR_LIMPIAR" && <Link href="/limpieza" className="text-sm font-medium text-marino underline">Marcarlo en Limpieza</Link>}
+                        {e.ubicacion === "POR_LIMPIAR" && puede(yo, "LIMPIEZA") && <Link href="/limpieza" className="text-sm font-medium text-marino underline">Marcarlo en Limpieza</Link>}
                         {e.ubicacion === "FUERA_DE_USO" && esAdmin && (
                           <div className="mt-1 flex flex-wrap gap-2">
                             <ConMotivo accion={resolverRoto.bind(null, pieza, true)} abrir="Se arregló" boton="Vuelve a estar disponible" etiqueta="¿Qué se le hizo?" />

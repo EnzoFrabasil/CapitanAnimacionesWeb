@@ -4,7 +4,7 @@ import { Aviso, Foto, Vacio } from "@/componentes/piezas";
 import { quienes } from "@/consultas/evento";
 import { porLimpiar, ultimasLimpiezas } from "@/consultas/limpieza";
 import { dia, fechaYHora, hora } from "@/lib/fechas";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirLimpieza } from "@/modulos/identidad";
 import { estaRoto, yaEstaLimpio } from "./acciones";
 
 export const metadata: Metadata = { title: "Limpieza" };
@@ -20,7 +20,7 @@ const Cuantos = ({ cantidad }: { cantidad: number }) =>
   );
 
 export default async function Limpieza() {
-  await exigirUsuario();
+  await exigirLimpieza();
   const [cosas, ultimas] = await Promise.all([porLimpiar(), ultimasLimpiezas()]);
   const nombre = await quienes([...cosas.map((c) => c.trajo), ...ultimas.map((u) => u.operacion.usuarioId)]);
   return (

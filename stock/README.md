@@ -10,6 +10,7 @@ la página de la colonia: comparte con ella la base de datos y los usuarios.
   pasa unidades de un lugar a otro (`DISPONIBLE` → `EN_EVENTO` → `DISPONIBLE`, `FALTANTE`...).
 - `Operacion`, `Movimiento` y `Verificacion` **solo se agregan**. La base rechaza editarlos
   o borrarlos: un error se corrige con otra operación.
+- Quién puede qué está en `AccesoRol`: `EVENTOS`, `LIMPIEZA` o los dos; `ADMINISTRAR` incluye todo.
 - Vistas: `Existencia` (cuánto hay en cada lugar) y `PendienteEvento` (qué le falta a cada evento).
 
 ## Cómo está organizado el código
@@ -26,7 +27,7 @@ la página de la colonia: comparte con ella la base de datos y los usuarios.
 1. Copiar `.env.example` como `.env` y completarlo.
 2. `npm install`
 3. `npm run db:deploy` crea las tablas de stock.
-4. `npm run db:inventario -- --usuario tu@email.com` crea el rol "Solo stock" (clave `empleado`) y carga el
+4. `npm run db:inventario -- --usuario tu@email.com` crea los roles de stock y carga el
    inventario inicial, una sola vez. Tiene que ser un usuario con acceso total.
 5. `npm run dev` abre la aplicación en http://localhost:3001
 
@@ -39,9 +40,7 @@ El historial no se puede borrar: **las pruebas nunca van en la base real**.
 2. Hacer los pasos 2 a 4 de arriba.
 3. En Vercel, crear un proyecto nuevo con este repositorio, carpeta raíz `stock`, y las
    variables `DATABASE_URL` y `DIRECT_URL` de esa rama.
-4. Para crear empleados de prueba, desde la raíz del repositorio y con un `.env` que apunte a
-   la rama: `npm run usuarios:crear -- --rol empleado`. El link "Empleados" lleva al panel
-   real, que usa la base real.
+4. Entrar con un usuario con acceso total y crear los empleados de prueba en Empleados.
 
 Para pasar a la base real se repite lo mismo con sus direcciones.
 

@@ -3,13 +3,13 @@ import Link from "next/link";
 import { CamposEvento } from "@/componentes/CamposEvento";
 import { FormAccion } from "@/componentes/FormAccion";
 import { eventoONada } from "@/consultas/evento";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos } from "@/modulos/identidad";
 import { editarEvento } from "../../acciones";
 
 export const metadata: Metadata = { title: "Editar evento" };
 
 export default async function Editar({ params }: PageProps<"/eventos/[id]/editar">) {
-  await exigirUsuario();
+  await exigirEventos();
   const evento = await eventoONada((await params).id);
   return (
     <div className="max-w-xl">

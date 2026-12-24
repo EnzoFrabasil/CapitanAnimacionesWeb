@@ -5,13 +5,13 @@ import { ConfirmarSalida } from "@/componentes/ConfirmarSalida";
 import { eventoONada } from "@/consultas/evento";
 import { stock } from "@/lib/base";
 import { clave } from "@/modulos/catalogo/composite";
-import { exigirUsuario } from "@/modulos/identidad";
+import { exigirEventos } from "@/modulos/identidad";
 import { existencias } from "@/modulos/movimientos";
 
 export const metadata: Metadata = { title: "Confirmar salida" };
 
 export default async function Salida({ params }: PageProps<"/eventos/[id]/salida">) {
-  await exigirUsuario();
+  await exigirEventos();
   const evento = await eventoONada((await params).id);
   if (evento.estado !== "PLANIFICADO") redirect(`/eventos/${evento.id}`);
   const [reservas, hay] = await Promise.all([
