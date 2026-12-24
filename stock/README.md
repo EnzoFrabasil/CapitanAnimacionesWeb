@@ -16,7 +16,7 @@ la página de la colonia: comparte con ella la base de datos y los usuarios.
 ## Cómo está organizado el código
 
 - `src/modulos/`: un módulo por tema (identidad, auditoría, catálogo, eventos, reservas,
-  movimientos, control). Cada uno escribe solo en sus tablas.
+  movimientos, control, analíticas). Cada uno escribe solo en sus tablas.
 - `src/aplicacion/`: lo que necesita a varios módulos juntos (confirmar una salida, registrar
   una vuelta). Cada operación es todo o nada, incluido el registro.
 - `src/consultas/`: lecturas para las pantallas. `src/app/`: las pantallas.

@@ -21,6 +21,7 @@ export default async function LayoutPanel({ children }: LayoutProps<"/">) {
     ...(puede(usuario, "ADMINISTRAR")
       ? [
           { href: "/control", nombre: "Control" },
+          { href: "/analiticas", nombre: "Analíticas" },
           { href: "/registro", nombre: "Registro" },
           { href: "/empleados", nombre: "Empleados" },
         ]
