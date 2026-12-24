@@ -1,0 +1,42 @@
+import Image from "next/image";
+import Link from "next/link";
+import { cerrarSesion } from "@/app/ingresar/acciones";
+import { Navegacion } from "@/componentes/Navegacion";
+import { exigirUsuario } from "@/modulos/identidad";
+
+const PANEL_WEB = process.env.URL_PANEL_WEB ?? "https://capitananimaciones.vercel.app/admin";
+
+export default async function LayoutPanel({ children }: LayoutProps<"/">) {
+  const usuario = await exigirUsuario();
+  const secciones = [
+    { href: "/", nombre: "Eventos" },
+    { href: "/productos", nombre: "Productos" },
+    ...(usuario.nivel === "ADMINISTRADOR"
+      ? [
+          { href: "/control", nombre: "Control" },
+          { href: "/registro", nombre: "Registro" },
+          { href: `${PANEL_WEB}/usuarios`, nombre: "Empleados" },
+        ]
+      : []),
+  ];
+  return (
+    <>
+      <header className="bg-marino text-white">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 px-4 pt-3 sm:pb-3">
+          <Link href="/" className="flex items-center gap-2 font-titulo text-lg font-semibold">
+            <Image src="/marca/logo-circular.png" alt="" width={512} height={512} className="size-9 rounded-full" />
+            Stock
+          </Link>
+          <div className="ml-auto flex items-center gap-4 text-sm sm:order-last">
+            <Link href="/cuenta" className="max-w-32 truncate py-2 hover:underline">{usuario.nombre}</Link>
+            <form action={cerrarSesion}>
+              <button className="py-2 font-medium hover:underline">Salir</button>
+            </form>
+          </div>
+          <Navegacion secciones={secciones} />
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">{children}</main>
+    </>
+  );
+}

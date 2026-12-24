@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/* Misma paleta y tipografías que la página de Capitán Animaciones. */
+@theme {
+  --color-naranja: #f15a23;
+  --color-azul: #1d8fce;
+  --color-amarillo: #fba445;
+  --color-petroleo: #0d89a2;
+  --color-verde: #10a689;
+  --color-rojo: #d93520;
+  --color-violeta: #7d3766;
+  --color-marino: #093651;
+  --color-crema: #fff4db;
+  --color-texto: #3d3d3d;
+
+  --font-titulo: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: #fffaf0;
+    color: var(--color-texto);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    color: var(--color-marino);
+    font-weight: 600;
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-azul);
+    outline-offset: 2px;
+  }
+}
+
+@utility boton {
+  @apply inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-center font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@layer components {
+  .campo {
+    @apply w-full rounded-lg border border-marino/30 bg-white px-3 py-2.5 text-base text-texto;
+  }
+  .etiqueta {
+    @apply mb-1 block text-sm font-medium text-marino;
+  }
+  .tarjeta {
+    @apply rounded-2xl border border-marino/10 bg-white p-4;
+  }
+  .boton-principal {
+    @apply boton bg-marino text-white hover:bg-marino/90;
+  }
+  .boton-secundario {
+    @apply boton border border-marino/30 bg-white text-marino hover:border-marino;
+  }
+  .boton-peligro {
+    @apply boton border border-rojo/40 bg-white text-rojo hover:border-rojo;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
