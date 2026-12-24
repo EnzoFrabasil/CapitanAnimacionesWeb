@@ -26,7 +26,7 @@ la página de la colonia: comparte con ella la base de datos y los usuarios.
 1. Copiar `.env.example` como `.env` y completarlo.
 2. `npm install`
 3. `npm run db:deploy` crea las tablas de stock.
-4. `npm run db:inventario -- --usuario tu@email.com` crea el rol Empleado y carga el
+4. `npm run db:inventario -- --usuario tu@email.com` crea el rol "Solo stock" (clave `empleado`) y carga el
    inventario inicial, una sola vez. Tiene que ser un usuario con acceso total.
 5. `npm run dev` abre la aplicación en http://localhost:3001
 

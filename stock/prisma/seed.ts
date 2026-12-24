@@ -1,5 +1,5 @@
 // Prepara stock por primera vez (npm run db:inventario -- --usuario email):
-//   1. Crea el rol "Empleado" en la web, si no existe, y define quién puede qué.
+//   1. Crea el rol "Solo stock" en la web, si no existe, y define quién puede qué.
 //   2. Carga el inventario real a nombre de ese usuario.
 import { conectar } from "../src/lib/base";
 import { cargarInventario } from "./cargarInventario";
@@ -14,7 +14,7 @@ async function main() {
   if (!usuario?.activo) throw new Error(`No hay un usuario activo con el email ${email}.`);
   if (!usuario.rol.esTotal) throw new Error("Tiene que ser un usuario con acceso total.");
 
-  const empleado = await identidad.rol.upsert({ where: { clave: "empleado" }, create: { clave: "empleado", nombre: "Empleado" }, update: {} });
+  const empleado = await identidad.rol.upsert({ where: { clave: "empleado" }, create: { clave: "empleado", nombre: "Solo stock" }, update: {} });
   const administrador = await identidad.rol.findUnique({ where: { clave: "administrador" } });
   await stock.accesoRol.createMany({
     data: [
