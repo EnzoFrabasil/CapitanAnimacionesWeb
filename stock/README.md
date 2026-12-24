@@ -12,13 +12,38 @@ la página de la colonia: comparte con ella la base de datos y los usuarios.
   o borrarlos: un error se corrige con otra operación.
 - Vistas: `Existencia` (cuánto hay en cada lugar) y `PendienteEvento` (qué le falta a cada evento).
 
+## Cómo está organizado el código
+
+- `src/modulos/`: un módulo por tema (identidad, auditoría, catálogo, eventos, reservas,
+  movimientos, control). Cada uno escribe solo en sus tablas.
+- `src/aplicacion/`: lo que necesita a varios módulos juntos (confirmar una salida, registrar
+  una vuelta). Cada operación es todo o nada, incluido el registro.
+- `src/consultas/`: lecturas para las pantallas. `src/app/`: las pantallas.
+- Las reglas sin base de datos están en `composite.ts`, `estados.ts` y `disponibilidad.ts`.
+
 ## Puesta en marcha
 
 1. Copiar `.env.example` como `.env` y completarlo.
 2. `npm install`
 3. `npm run db:deploy` crea las tablas de stock.
 4. `npm run db:inventario -- --usuario tu@email.com` crea el rol Empleado y carga el
-   inventario inicial, una sola vez.
+   inventario inicial, una sola vez. Tiene que ser un usuario con acceso total.
+5. `npm run dev` abre la aplicación en http://localhost:3001
+
+## Publicar una versión de prueba
+
+El historial no se puede borrar: **las pruebas nunca van en la base real**.
+
+1. En Neon, crear una rama de la base (copia los usuarios actuales) y poner sus dos
+   direcciones en `stock/.env`.
+2. Hacer los pasos 2 a 4 de arriba.
+3. En Vercel, crear un proyecto nuevo con este repositorio, carpeta raíz `stock`, y las
+   variables `DATABASE_URL` y `DIRECT_URL` de esa rama.
+4. Para crear empleados de prueba, desde la raíz del repositorio y con un `.env` que apunte a
+   la rama: `npm run usuarios:crear -- --rol empleado`. El link "Empleados" lleva al panel
+   real, que usa la base real.
+
+Para pasar a la base real se repite lo mismo con sus direcciones.
 
 ## Cuidado con Prisma
 

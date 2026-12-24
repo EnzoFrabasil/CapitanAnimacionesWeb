@@ -52,6 +52,12 @@ describe.skipIf(!url)("reglas de la base", () => {
     expect(await identidad.registro.count({ where: { accion: "stock.inventario.cargar", usuarioId: juan.id } })).toBe(1);
   });
 
+  it("guarda y lee la hora correcta", async () => {
+    const op = await stock.operacion.create({ data: { tipo: "AJUSTE", usuarioId: juan.id } });
+    const { fecha } = await identidad.registro.findFirstOrThrow({ where: { accion: "stock.inventario.cargar" } });
+    for (const hora of [op.cargadaEn, fecha]) expect(Math.abs(Date.now() - hora.getTime())).toBeLessThan(60_000);
+  });
+
   it("cuenta aparte lo suelto y lo que está en cada caja", async () => {
     expect(await cantidad(id("Alargue 20 m"), "DISPONIBLE")).toBe(6);
     for (const caja of ["Caja de herramientas mediana", "Caja de herramientas chica roja"]) {

@@ -62,8 +62,8 @@ export async function cargarInventario(
       const resumen = { productos: productos.size, unidades: movimientos.reduce((suma, m) => suma + m.cantidad, 0) };
       // El registro es de la web: se escribe con SQL para que entre en esta misma transacción.
       await tx.$executeRaw`
-        INSERT INTO "public"."Registro" ("usuarioId", "usuarioEmail", "accion", "entidad", "entidadId", "detalle")
-        VALUES (${usuario.id}, ${usuario.email}, 'stock.inventario.cargar', 'operacion', ${String(operacion.id)}, ${JSON.stringify(resumen)}::jsonb)`;
+        INSERT INTO "public"."Registro" ("fecha", "usuarioId", "usuarioEmail", "accion", "entidad", "entidadId", "detalle")
+        VALUES (now() AT TIME ZONE 'UTC', ${usuario.id}, ${usuario.email}, 'stock.inventario.cargar', 'operacion', ${String(operacion.id)}, ${JSON.stringify(resumen)}::jsonb)`;
       return resumen;
     },
     { timeout: 60_000 },
