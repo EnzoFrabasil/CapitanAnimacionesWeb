@@ -1,0 +1,318 @@
+// Control de stock de Capitán Animaciones.
+//
+// Comparte la base con la página de la colonia, pero este archivo describe solo
+// el esquema "stock". NO agregar "public" a `schemas`: Prisma vería las tablas
+// de la web como sobrantes y podría borrarlas. Usuarios y registro se leen con
+// el otro cliente (prisma/identidad.prisma).
+//
+// Los campos usuarioId, creadoPorId, resueltoPorId y AccesoRol.rolId apuntan a
+// tablas de la web. La relación está en la base (ver la migración), no acá.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["stock"]
+}
+
+// ── Acceso ───────────────────────────────────────────────────────────────────
+
+enum NivelAcceso {
+  EMPLEADO
+  ADMINISTRADOR
+
+  @@schema("stock")
+}
+
+// Qué puede hacer cada rol de la web en stock. Está acá y no en Rol.permisos
+// porque el panel de la web descarta los permisos que no conoce al guardar un
+// rol. Un rol con esTotal es siempre administrador, aunque no tenga fila.
+model AccesoRol {
+  rolId Int         @id
+  nivel NivelAcceso
+
+  @@schema("stock")
+}
+
+// ── Catálogo ─────────────────────────────────────────────────────────────────
+
+model Categoria {
+  id     Int    @id @default(autoincrement())
+  nombre String @unique
+
+  productos Producto[]
+
+  @@schema("stock")
+}
+
+// La cantidad no se guarda acá: sale de sumar movimientos (vista "Existencia").
+model Producto {
+  id          Int     @id @default(autoincrement())
+  nombre      String  @unique
+  descripcion String?
+  categoriaId Int
+  // Puede volver como "se gastó" sin ser una pérdida (pegamento, cinta).
+  consumible  Boolean @default(false)
+  activo      Boolean @default(true)
+  fotoId      String?
+
+  foto                Imagen?       @relation(fields: [fotoId], references: [id], onDelete: SetNull)
+  categoria           Categoria     @relation(fields: [categoriaId], references: [id])
+  // Si tiene filas acá, es un contenedor.
+  contenido           Composicion[] @relation("contenedor")
+  dentroDe            Composicion[] @relation("contenido")
+  sugeridos           Sugerencia[]  @relation("producto")
+  sugeridoPor         Sugerencia[]  @relation("sugerido")
+  reservas            Reserva[]     @relation("producto")
+  reservasComoCaja    Reserva[]     @relation("contenedor")
+  movimientos         Movimiento[]  @relation("producto")
+  movimientosComoCaja Movimiento[]  @relation("contenedor")
+
+  @@index([categoriaId])
+  @@index([fotoId])
+  @@schema("stock")
+}
+
+// Foto de referencia de un producto. Cambiarla crea otra imagen con otro id.
+model Imagen {
+  id       String   @id @default(cuid())
+  tipo     String
+  datos    Bytes
+  creadaEn DateTime @default(now()) @db.Timestamptz(3)
+
+  productos Producto[]
+
+  @@schema("stock")
+}
+
+// Lo que un contenedor debería tener adentro cuando está completo.
+model Composicion {
+  contenedorId Int
+  contenidoId  Int
+  cantidad     Int
+
+  contenedor Producto @relation("contenedor", fields: [contenedorId], references: [id], onDelete: Cascade)
+  contenido  Producto @relation("contenido", fields: [contenidoId], references: [id])
+
+  @@id([contenedorId, contenidoId])
+  @@index([contenidoId])
+  @@schema("stock")
+}
+
+// "Si llevás el toro mecánico, acordate de su tupper". No está adentro: es un aviso.
+model Sugerencia {
+  productoId Int
+  sugeridoId Int
+
+  producto Producto @relation("producto", fields: [productoId], references: [id], onDelete: Cascade)
+  sugerido Producto @relation("sugerido", fields: [sugeridoId], references: [id], onDelete: Cascade)
+
+  @@id([productoId, sugeridoId])
+  @@index([sugeridoId])
+  @@schema("stock")
+}
+
+// ── Eventos ──────────────────────────────────────────────────────────────────
+
+enum EstadoEvento {
+  PLANIFICADO
+  EN_CURSO
+  CON_PENDIENTES
+  CERRADO
+  CANCELADO
+
+  @@schema("stock")
+}
+
+model EventoStock {
+  id          Int          @id @default(autoincrement())
+  nombre      String
+  inicio      DateTime     @db.Timestamptz(3)
+  fin         DateTime     @db.Timestamptz(3)
+  cliente     String?
+  direccion   String?
+  estado      EstadoEvento @default(PLANIFICADO)
+  creadoPorId Int
+  creadoEn    DateTime     @default(now()) @db.Timestamptz(3)
+  reservas    Reserva[]
+  operaciones Operacion[]
+
+  @@index([inicio, fin])
+  @@index([estado])
+  @@index([creadoPorId])
+  @@schema("stock")
+}
+
+// ── Reservas ─────────────────────────────────────────────────────────────────
+
+// El plan. Se puede cambiar hasta salir; lo que salió de verdad es Movimiento.
+model Reserva {
+  id           Int      @id @default(autoincrement())
+  eventoId     Int
+  productoId   Int
+  // Si es una pieza suelta de un tupper, de cuál.
+  contenedorId Int?
+  cantidad     Int
+  usuarioId    Int
+  creadaEn     DateTime @default(now()) @db.Timestamptz(3)
+
+  evento     EventoStock @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  producto   Producto    @relation("producto", fields: [productoId], references: [id])
+  contenedor Producto?   @relation("contenedor", fields: [contenedorId], references: [id], onDelete: Restrict)
+
+  @@index([eventoId])
+  @@index([productoId])
+  @@index([contenedorId])
+  @@index([usuarioId])
+  @@schema("stock")
+}
+
+// ── Movimientos (solo se agregan: la base rechaza editar o borrar) ───────────
+
+enum TipoOperacion {
+  ALTA
+  SALIDA
+  DEVOLUCION
+  CORRECCION
+  RESOLUCION
+  AJUSTE
+
+  @@schema("stock")
+}
+
+// Dónde puede estar una unidad. Cada movimiento la pasa de un lugar a otro.
+enum Ubicacion {
+  // Fuera del sistema: de acá vienen las altas.
+  EXTERIOR
+  DISPONIBLE
+  EN_EVENTO
+  // En el depósito, mojado o sucio: cualquiera avisa cuando está listo.
+  POR_LIMPIAR
+  // En el depósito, pero roto: decide un administrador.
+  FUERA_DE_USO
+  FALTANTE
+  // Gastado, descartado o perdido definitivamente.
+  BAJA
+
+  @@schema("stock")
+}
+
+// Un acto de una persona: "Juan confirmó la salida". Agrupa sus movimientos.
+model Operacion {
+  id             Int           @id @default(autoincrement())
+  tipo           TipoOperacion
+  eventoId       Int?
+  usuarioId      Int
+  // Cuándo dice la persona que pasó.
+  ocurrioEn      DateTime      @default(now()) @db.Timestamptz(3)
+  // Cuándo se cargó. La pone la base, sin importar lo que se mande.
+  cargadaEn      DateTime      @default(now()) @db.Timestamptz(3)
+  declaradaTarde Boolean       @default(false)
+  motivo         String?
+
+  evento         EventoStock?   @relation(fields: [eventoId], references: [id], onDelete: Restrict)
+  movimientos    Movimiento[]
+  verificaciones Verificacion[]
+
+  @@index([eventoId])
+  @@index([usuarioId, cargadaEn])
+  @@schema("stock")
+}
+
+model Movimiento {
+  id           Int       @id @default(autoincrement())
+  operacionId  Int
+  productoId   Int
+  contenedorId Int?
+  cantidad     Int
+  desde        Ubicacion
+  hacia        Ubicacion
+  resultadoId  Int?
+  nota         String?
+  // El movimiento que corrige o resuelve.
+  corrigeId    Int?
+
+  operacion    Operacion    @relation(fields: [operacionId], references: [id], onDelete: Restrict)
+  producto     Producto     @relation("producto", fields: [productoId], references: [id], onDelete: Restrict)
+  contenedor   Producto?    @relation("contenedor", fields: [contenedorId], references: [id], onDelete: Restrict)
+  resultado    Resultado?   @relation(fields: [resultadoId], references: [id], onDelete: Restrict)
+  corrige      Movimiento?  @relation("corrige", fields: [corrigeId], references: [id], onDelete: Restrict)
+  correcciones Movimiento[] @relation("corrige")
+  reclamos     Reclamo[]
+
+  @@index([operacionId])
+  @@index([productoId, contenedorId])
+  @@index([contenedorId])
+  @@index([resultadoId])
+  @@index([corrigeId])
+  @@schema("stock")
+}
+
+// Qué pasó con algo al volver. Para sumar uno nuevo alcanza con agregar una fila.
+model Resultado {
+  id              Int       @id @default(autoincrement())
+  nombre          String    @unique
+  destino         Ubicacion
+  // false: el evento queda "con pendientes" hasta que se resuelva.
+  cierraPendiente Boolean
+  exigeNota       Boolean   @default(false)
+  soloConsumibles Boolean   @default(false)
+  activo          Boolean   @default(true)
+  orden           Int       @default(0)
+
+  movimientos Movimiento[]
+
+  @@schema("stock")
+}
+
+// ── Control ──────────────────────────────────────────────────────────────────
+
+// Otra persona confirma lo que salió o volvió. La base rechaza verificarse a uno mismo.
+model Verificacion {
+  id          Int      @id @default(autoincrement())
+  operacionId Int
+  usuarioId   Int
+  coincide    Boolean
+  nota        String?
+  fecha       DateTime @default(now()) @db.Timestamptz(3)
+
+  operacion Operacion @relation(fields: [operacionId], references: [id], onDelete: Restrict)
+
+  @@unique([operacionId, usuarioId])
+  @@index([usuarioId])
+  @@schema("stock")
+}
+
+enum EstadoReclamo {
+  PENDIENTE
+  ACEPTADO
+  RECHAZADO
+
+  @@schema("stock")
+}
+
+// "Eso no lo llevamos". No cambia el stock: lo decide un administrador, una sola vez.
+model Reclamo {
+  id            Int           @id @default(autoincrement())
+  movimientoId  Int
+  usuarioId     Int
+  // Cuántas unidades dice que no llevaron.
+  cantidad      Int
+  motivo        String
+  fecha         DateTime      @default(now()) @db.Timestamptz(3)
+  estado        EstadoReclamo @default(PENDIENTE)
+  resueltoPorId Int?
+  decision      String?
+  resueltoEn    DateTime?     @db.Timestamptz(3)
+
+  movimiento Movimiento @relation(fields: [movimientoId], references: [id], onDelete: Restrict)
+
+  @@index([movimientoId])
+  @@index([usuarioId])
+  @@index([estado])
+  @@index([resueltoPorId])
+  @@schema("stock")
+}

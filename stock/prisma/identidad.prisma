@@ -1,0 +1,71 @@
+// Tablas de la página de la colonia que usa stock: usuarios, sesiones y registro.
+// Solo sirve para generar el cliente. Las crea y modifica la web (../prisma);
+// si allá cambian, hay que copiar el cambio acá. Nunca migrar con este archivo.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/identidad"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Rol {
+  id       Int      @id @default(autoincrement())
+  clave    String   @unique
+  nombre   String
+  permisos String[]
+  esTotal  Boolean  @default(false)
+  creadoEn DateTime @default(now())
+
+  usuarios Usuario[]
+}
+
+model Usuario {
+  id                  Int       @id @default(autoincrement())
+  email               String    @unique
+  nombre              String
+  passwordHash        String
+  rolId               Int
+  activo              Boolean   @default(true)
+  debeCambiarPassword Boolean   @default(false)
+  ultimoIngreso       DateTime?
+  creadoEn            DateTime  @default(now())
+
+  rol      Rol        @relation(fields: [rolId], references: [id])
+  sesiones Sesion[]
+  registro Registro[]
+
+  @@index([rolId])
+}
+
+model Sesion {
+  id        Int      @id @default(autoincrement())
+  tokenHash String   @unique
+  usuarioId Int
+  creadaEn  DateTime @default(now())
+  vence     DateTime
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+}
+
+model Registro {
+  id           Int      @id @default(autoincrement())
+  fecha        DateTime @default(now())
+  usuarioId    Int?
+  usuarioEmail String?
+  accion       String
+  entidad      String?
+  entidadId    String?
+  detalle      Json?
+  ip           String?
+
+  usuario Usuario? @relation(fields: [usuarioId], references: [id], onDelete: SetNull)
+
+  @@index([fecha])
+  @@index([usuarioId, fecha])
+  @@index([accion, fecha])
+}
