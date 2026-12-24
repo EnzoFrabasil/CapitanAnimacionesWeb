@@ -7,7 +7,7 @@ import { ejecutar, idValido, pieza, texto, textoOpcional, type Resultado } from 
 import { ErrorDeNegocio } from "@/lib/errores";
 import { detectarTipoImagen, TAMANO_MAXIMO_IMAGEN } from "@/lib/imagenes";
 import * as catalogo from "@/modulos/catalogo";
-import { exigirAdministrador, exigirUsuario } from "@/modulos/identidad";
+import { exigirAdministrador } from "@/modulos/identidad";
 
 type Previo = Resultado | null;
 
@@ -97,14 +97,6 @@ export async function sacarPieza(cajaId: number, productoId: number): Promise<Re
   return ejecutar(async () => {
     await deposito.sacarPieza(quien, idValido.parse(cajaId), idValido.parse(productoId));
     return "Ahora está suelto en el depósito.";
-  });
-}
-
-export async function yaEstaListo(p: z.infer<typeof pieza>): Promise<Resultado> {
-  const quien = await exigirUsuario();
-  return ejecutar(async () => {
-    await deposito.recuperar(quien, pieza.parse(p), "POR_LIMPIAR", "DISPONIBLE", null);
-    return "Listo: volvió a estar disponible.";
   });
 }
 

@@ -9,7 +9,7 @@ import type { Ubicacion } from "@/generated/prisma/enums";
 import { stock } from "@/lib/base";
 import { exigirUsuario } from "@/modulos/identidad";
 import { existencias } from "@/modulos/movimientos";
-import { agregarPieza, ajustar, cambiarActivo, editarProducto, guardarFoto, quitarFoto, resolverRoto, sacarPieza, yaEstaListo } from "../acciones";
+import { agregarPieza, ajustar, cambiarActivo, editarProducto, guardarFoto, quitarFoto, resolverRoto, sacarPieza } from "../acciones";
 
 export const metadata: Metadata = { title: "Producto" };
 
@@ -67,7 +67,7 @@ export default async function PaginaProducto({ params }: PageProps<"/productos/[
                     return (
                       <li key={e.ubicacion}>
                         <p className={e.cantidad < 0 ? "font-medium text-rojo" : ""}><strong className="text-marino tabular-nums">{e.cantidad}</strong> {LUGAR[e.ubicacion]}{e.cantidad < 0 && ": las cuentas no dan, revisalo"}</p>
-                        {e.ubicacion === "POR_LIMPIAR" && <div className="mt-1"><FormAccion accion={yaEstaListo.bind(null, pieza)} boton="Ya está limpio y seco" clase="boton-secundario" /></div>}
+                        {e.ubicacion === "POR_LIMPIAR" && <Link href="/limpieza" className="text-sm font-medium text-marino underline">Marcarlo en Limpieza</Link>}
                         {e.ubicacion === "FUERA_DE_USO" && esAdmin && (
                           <div className="mt-1 flex flex-wrap gap-2">
                             <ConMotivo accion={resolverRoto.bind(null, pieza, true)} abrir="Se arregló" boton="Vuelve a estar disponible" etiqueta="¿Qué se le hizo?" />

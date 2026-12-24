@@ -24,6 +24,7 @@ const ACCIONES: Record<string, string> = {
   "stock.caja.agregar": "agregó algo a una caja",
   "stock.caja.sacar": "sacó algo de una caja",
   "stock.limpieza.listo": "avisó que algo ya está limpio",
+  "stock.limpieza.roto": "encontró algo roto al limpiar",
   "stock.roto.arreglado": "avisó que algo se arregló",
   "stock.roto.descartar": "descartó algo roto",
 };

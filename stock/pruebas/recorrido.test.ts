@@ -91,6 +91,19 @@ describe.skipIf(!url)("recorrido de un evento", async () => {
     expect(await identidad.registro.count()).toBe(antes);
   });
 
+  it("lo mojado no se puede llevar hasta que alguien lo da por limpio, y si apareció roto queda fuera de uso", async () => {
+    const id = await evento(6, 10, 14);
+    await uso.confirmarSalida(ana, id, [p(suelto, 3)]);
+    await uso.registrarVuelta(ana, id, [{ ...p(suelto, 3), resultado: await resultado("Volvió mojado o sucio"), nota: null }]);
+    const otro = await evento(7, 10, 14);
+    await expect(uso.confirmarSalida(ana, otro, [p(suelto, 1)])).rejects.toThrow("no está en el depósito");
+    await deposito.recuperar(beto, p(suelto, 2), "POR_LIMPIAR", "DISPONIBLE", null);
+    await deposito.recuperar(beto, p(suelto, 1), "POR_LIMPIAR", "FUERA_DE_USO", "Tiene un tajo");
+    await expect(deposito.recuperar(beto, p(suelto, 1), "POR_LIMPIAR", "DISPONIBLE", null)).rejects.toThrow("STOCK_INSUFICIENTE");
+    await uso.confirmarSalida(ana, otro, [p(suelto, 2)]);
+    expect(await identidad.registro.count({ where: { usuarioId: beto.id, accion: { startsWith: "stock.limpieza." } } })).toBe(2);
+  });
+
   it("una pieza sacada de la caja queda suelta", async () => {
     await deposito.sacarPieza(ana, caja, pieza);
     const [fila] = await stock.$queryRaw<{ cantidad: number }[]>`

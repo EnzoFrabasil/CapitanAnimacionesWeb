@@ -2,15 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import { cerrarSesion } from "@/app/ingresar/acciones";
 import { Navegacion } from "@/componentes/Navegacion";
+import { cuantoPorLimpiar } from "@/consultas/limpieza";
 import { exigirUsuario } from "@/modulos/identidad";
 
 const PANEL_WEB = process.env.URL_PANEL_WEB ?? "https://capitananimaciones.vercel.app/admin";
 
 export default async function LayoutPanel({ children }: LayoutProps<"/">) {
   const usuario = await exigirUsuario();
+  const porLimpiar = await cuantoPorLimpiar();
   const secciones = [
     { href: "/", nombre: "Eventos" },
     { href: "/productos", nombre: "Productos" },
+    { href: "/limpieza", nombre: porLimpiar > 0 ? `Limpieza (${porLimpiar})` : "Limpieza" },
     ...(usuario.nivel === "ADMINISTRADOR"
       ? [
           { href: "/control", nombre: "Control" },

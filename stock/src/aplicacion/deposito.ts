@@ -95,18 +95,25 @@ export const sacarPieza = (quien: UsuarioStock, cajaId: number, productoId: numb
     await registrar(tx, quien, { accion: "stock.caja.sacar", entidad: "producto", entidadId: cajaId, detalle: { caja: await nombreDe(tx, cajaId), producto: await nombreDe(tx, productoId), cantidad } });
   });
 
-/** Lo mojado ya está listo, o lo roto se arregló o se descarta. */
+/** Lo mojado ya está listo o apareció roto al limpiarlo; lo roto se arregló o se descarta. */
 export const recuperar = (
   quien: UsuarioStock,
   pieza: { productoId: number; contenedorId: number | null; cantidad: number },
   desde: "POR_LIMPIAR" | "FUERA_DE_USO",
-  hacia: "DISPONIBLE" | "BAJA",
+  hacia: "DISPONIBLE" | "BAJA" | "FUERA_DE_USO",
   nota: string | null,
 ) =>
   stock.$transaction(async (tx) => {
     await movimientos.guardar(tx, quien, { tipo: "RESOLUCION", motivo: nota, movimientos: [{ ...pieza, desde, hacia, nota }] });
     await registrar(tx, quien, {
-      accion: hacia === "BAJA" ? "stock.roto.descartar" : desde === "POR_LIMPIAR" ? "stock.limpieza.listo" : "stock.roto.arreglado",
+      accion:
+        hacia === "BAJA"
+          ? "stock.roto.descartar"
+          : hacia === "FUERA_DE_USO"
+            ? "stock.limpieza.roto"
+            : desde === "POR_LIMPIAR"
+              ? "stock.limpieza.listo"
+              : "stock.roto.arreglado",
       entidad: "producto",
       entidadId: pieza.productoId,
       detalle: { producto: await nombreDe(tx, pieza.productoId), cantidad: pieza.cantidad, ...(nota ? { nota } : {}) },
